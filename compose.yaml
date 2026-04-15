@@ -1,0 +1,12 @@
+services:
+  golinks:
+    build: .
+    container_name: golinks
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./data:/data
+    environment:
+      - PORT=80
+      - LINKS_FILE=/data/links.json

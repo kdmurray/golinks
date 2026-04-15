@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>go/ links</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e1014;
+    --surface: #161a1f;
+    --surface2: #1e2329;
+    --border: #2a3040;
+    --border2: #3a4558;
+    --accent: #4fffb0;
+    --accent-dim: #1a4035;
+    --accent2: #00aaff;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --danger: #ff5a5a;
+    --danger-dim: #3d1515;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+  }
+
+  .logo {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--muted); }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .header-meta {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 13px;
+    padding: 10px 18px;
+    border-radius: 4px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.2s;
+    pointer-events: none;
+    z-index: 100;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.error { border-color: var(--danger); color: var(--danger); }
+
+  /* Not found banner */
+  #notfound-banner {
+    display: none;
+    background: var(--danger-dim);
+    border: 1px solid var(--danger);
+    border-radius: 4px;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    color: var(--danger);
+  }
+
+  /* Add form */
+  .add-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 24px;
+    margin-bottom: 32px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 160px 1fr auto;
+    gap: 10px;
+    align-items: start;
+  }
+
+  .input-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .input-prefix {
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .input-prefix .pfx {
+    padding: 0 10px;
+    color: var(--accent);
+    font-size: 14px;
+    border-right: 1px solid var(--border);
+    background: var(--accent-dim);
+    height: 40px;
+    display: flex;
+    align-items: center;
+  }
+
+  .input-prefix input {
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 0 12px;
+    height: 40px;
+    width: 100%;
+    outline: none;
+  }
+
+  input, .plain-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 0 12px;
+    height: 40px;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.15s;
+  }
+
+  input:focus, .input-prefix:focus-within {
+    border-color: var(--accent);
+  }
+
+  .input-prefix:focus-within { border-color: var(--accent); }
+
+  input::placeholder { color: var(--muted); }
+
+  .hint { font-size: 11px; color: var(--muted); }
+
+  .btn {
+    height: 40px;
+    padding: 0 20px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface2);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { border-color: var(--border2); background: var(--border); }
+
+  .btn-primary {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-primary:hover { background: #224040; }
+
+  /* Links table */
+  .links-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .link-count {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  #search {
+    width: 220px;
+    height: 34px;
+    font-size: 13px;
+    padding: 0 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--mono);
+    outline: none;
+  }
+  #search:focus { border-color: var(--accent); }
+
+  .links-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .links-table thead th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+  }
+
+  .links-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+
+  .links-table tbody tr:hover { background: var(--surface); }
+
+  .links-table td {
+    padding: 12px;
+    vertical-align: middle;
+  }
+
+  .slug-cell {
+    color: var(--accent);
+    font-weight: 500;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .slug-prefix { color: var(--muted); font-size: 12px; }
+
+  .url-cell {
+    color: var(--muted);
+    max-width: 340px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .url-cell a {
+    color: var(--accent2);
+    text-decoration: none;
+  }
+  .url-cell a:hover { text-decoration: underline; }
+
+  .hits-cell {
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  .actions-cell {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .btn-sm {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 11px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-left: 4px;
+  }
+
+  .btn-sm:hover { color: var(--text); border-color: var(--border2); background: var(--surface2); }
+
+  .btn-sm.danger:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-dim); }
+
+  /* Edit row */
+  .edit-row td {
+    background: var(--surface);
+    padding: 12px;
+  }
+
+  .edit-row-inner {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .edit-row-inner input {
+    flex: 1;
+    height: 34px;
+    font-size: 13px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .empty-state .big { font-size: 32px; margin-bottom: 12px; color: var(--border2); }
+
+  @media (max-width: 600px) {
+    .form-row { grid-template-columns: 1fr; }
+    header { padding: 16px; }
+    main { padding: 20px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="status-dot"></div>
+  <div class="logo">go<span>/</span></div>
+  <div class="header-meta" id="header-meta">loading…</div>
+</header>
+
+<main>
+  <div id="notfound-banner"></div>
+
+  <div class="add-section">
+    <div class="section-label">Add / update link</div>
+    <div class="form-row">
+      <div class="input-wrap">
+        <div class="input-prefix">
+          <span class="pfx">go/</span>
+          <input type="text" id="new-key" placeholder="plex" autocomplete="off" spellcheck="false">
+        </div>
+        <span class="hint">letters, numbers, hyphens</span>
+      </div>
+      <div class="input-wrap">
+        <input type="url" id="new-url" placeholder="http://192.168.1.100:32400" class="plain-input">
+        <span class="hint">full URL including http://</span>
+      </div>
+      <button class="btn btn-primary" onclick="addLink()">+ add</button>
+    </div>
+  </div>
+
+  <div class="links-header">
+    <span class="link-count" id="link-count">— links</span>
+    <input type="text" id="search" placeholder="filter…" oninput="renderLinks()" autocomplete="off">
+  </div>
+
+  <table class="links-table">
+    <thead>
+      <tr>
+        <th>slug</th>
+        <th>destination</th>
+        <th style="text-align:right">hits</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="links-body"></tbody>
+  </table>
+</main>
+
+<div id="toast"></div>
+
+<script>
+let links = {};
+
+async function load() {
+  const res = await fetch('/api/links');
+  links = await res.json();
+  renderLinks();
+  document.getElementById('header-meta').textContent =
+    `${Object.keys(links).length} link${Object.keys(links).length !== 1 ? 's' : ''} active`;
+}
+
+function renderLinks() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const body = document.getElementById('links-body');
+  const entries = Object.entries(links)
+    .filter(([k, v]) => !q || k.includes(q) || v.url.toLowerCase().includes(q))
+    .sort((a, b) => (b[1].hits || 0) - (a[1].hits || 0));
+
+  document.getElementById('link-count').textContent =
+    `${entries.length} of ${Object.keys(links).length} link${Object.keys(links).length !== 1 ? 's' : ''}`;
+
+  if (!entries.length) {
+    body.innerHTML = `<tr><td colspan="4"><div class="empty-state"><div class="big">//</div>${
+      q ? 'no matches for "' + q + '"' : 'no links yet — add one above'
+    }</div></td></tr>`;
+    return;
+  }
+
+  body.innerHTML = entries.map(([slug, data]) => `
+    <tr id="row-${slug}">
+      <td class="slug-cell"><span class="slug-prefix">go/</span>${slug}</td>
+      <td class="url-cell"><a href="${data.url}" target="_blank">${data.url}</a></td>
+      <td class="hits-cell">${data.hits || 0} hits</td>
+      <td class="actions-cell">
+        <button class="btn-sm" onclick="startEdit('${slug}', '${data.url.replace(/'/g, "\\'")}')">edit</button>
+        <button class="btn-sm danger" onclick="deleteLink('${slug}')">del</button>
+      </td>
+    </tr>
+    <tr class="edit-row" id="edit-${slug}" style="display:none">
+      <td colspan="4">
+        <div class="edit-row-inner">
+          <span style="color:var(--accent);font-size:13px;white-space:nowrap">go/${slug} →</span>
+          <input type="url" id="edit-input-${slug}" value="${data.url.replace(/"/g, '&quot;')}" autocomplete="off">
+          <button class="btn btn-primary" style="height:34px;padding:0 14px;font-size:12px" onclick="saveEdit('${slug}')">save</button>
+          <button class="btn" style="height:34px;padding:0 14px;font-size:12px" onclick="cancelEdit('${slug}')">cancel</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function startEdit(slug, url) {
+  document.getElementById(`edit-${slug}`).style.display = '';
+  document.getElementById(`edit-input-${slug}`).focus();
+}
+
+function cancelEdit(slug) {
+  document.getElementById(`edit-${slug}`).style.display = 'none';
+}
+
+async function saveEdit(slug) {
+  const url = document.getElementById(`edit-input-${slug}`).value.trim();
+  if (!url) return toast('url cannot be empty', true);
+  await fetch(`/api/links/${slug}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url })
+  });
+  await load();
+  toast(`go/${slug} updated`);
+}
+
+async function addLink() {
+  const key = document.getElementById('new-key').value.trim();
+  const url = document.getElementById('new-url').value.trim();
+  if (!key || !url) return toast('slug and url are required', true);
+  const res = await fetch('/api/links', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key, url })
+  });
+  const data = await res.json();
+  if (data.error) return toast(data.error, true);
+  document.getElementById('new-key').value = '';
+  document.getElementById('new-url').value = '';
+  await load();
+  toast(`go/${data.slug} → saved`);
+}
+
+async function deleteLink(slug) {
+  if (!confirm(`Delete go/${slug}?`)) return;
+  await fetch(`/api/links/${slug}`, { method: 'DELETE' });
+  await load();
+  toast(`go/${slug} deleted`);
+}
+
+function toast(msg, err = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (err ? ' error' : '');
+  clearTimeout(t._to);
+  t._to = setTimeout(() => t.className = '', 2500);
+}
+
+// Enter key on add form
+document.addEventListener('DOMContentLoaded', () => {
+  ['new-key', 'new-url'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') addLink();
+    });
+  });
+
+  // Not found hint
+  const params = new URLSearchParams(location.search);
+  const notfound = params.get('notfound');
+  if (notfound) {
+    const b = document.getElementById('notfound-banner');
+    b.style.display = 'block';
+    b.textContent = `⚠ no redirect found for "go/${notfound}" — add it below`;
+    document.getElementById('new-key').value = notfound;
+    document.getElementById('new-url').focus();
+    history.replaceState({}, '', '/');
+  }
+
+  load();
+});
+</script>
+</body>
+</html>
